@@ -19,7 +19,7 @@ source: 製品構成の比較 https://claude.ai/artifact/X669gtcgDDN3tD4KEhxXEw�
 | | 中身 | 長所 | 短所 |
 |---|---|---|---|
 | A 制御口で送る | 各ノードの HTTP 制御口に /layer 等を撃つ | SyncPlayer を変えない | 時刻の予約がなく、同時開始がずれる。展示ノードに鍵つき HTTP を常時開ける |
-| B（おすすめ）知らせに「キュー命令」を足す | master のビーコンと同じ UDP 経路に、時刻つきの命令 `k:"q"`（clip・in/out・速さ・不透明度・at、停止・フェード）を足す。ノードは自分の時計に直して予約再生 | 既存の時計合わせと予約再生を使い、同時開始が 0.2 ms 級で揃う。知らない `k` は古い版が無視する（protocol 1 のまま） | SyncPlayer 側の変更が要る（Codex の Issue。ノードは小さく保つ） |
+| B（おすすめ）知らせに「キュー命令」を足す | master のビーコンと同じ UDP 経路に、時刻つきの命令 `k:"cq"`（※ "q" は既にポンで使用済み。clip・in/out・速さ・不透明度・at、停止・フェード）を足す。ノードは自分の時計に直して予約再生 | 既存の時計合わせと予約再生を使い、同時開始が 0.2 ms 級で揃う。知らない `k` は古い版が無視する（protocol 1 のまま） | SyncPlayer 側の変更が要る（Codex の Issue。ノードは小さく保つ） |
 | C 時間軸に焼く | SyncCue が全キューを SyncPlayer のショー（1 本の時間軸）に並べて master として流す | SyncPlayer を変えない | 現場で演出を変えられない（展示向けに戻る）。キュー方式にならない |
 
 B の方針: 命令の語彙は cue-core の Event と 1 対 1（StartCue・StopCue・Crossfade・Pause・Resume・Panic・Opacity）。SyncCue が master 役（ビーコンと時計の相手）になり、SyncPlayer ノードは follower のまま Event を実行する。素材は既存の素材配布（TCP 47802）をそのまま使う。
@@ -37,11 +37,11 @@ B の方針: 命令の語彙は cue-core の Event と 1 対 1（StartCue・Stop
 4. 自動合わせ・LED ピクセル（calib-core、SyncMapper の構想）。
 
 ## 5. 最初にやること
-1. B の `k:"q"` の仕様を docs/protocol.md の案として書く（SyncPlayer の Rust 核スレッドと読み合わせ、cross/proto に試験データ）。→ 実装は Codex Issue。
+1. B の `k:"cq"` の仕様は SyncPlayer PR #529 でマージ済み（docs/protocol.md「Cue commands」、cross/proto/src/cue_msg.rs、docs/design/cue-vectors.json）。at はマスターの時計の秒、各命令を同じ seq で 0.1 秒おきに 5 回送る（0.5 秒以上先の時刻で送る）、ノードは 30 秒より先・2 秒より遅れた命令を断る、待ち 256・seq 128 個。未決: あとから入ったノードへの状態の一括送信、キューを SyncPlayer のどの層に描くか。決まったら実装の Codex Issue。
 2. SyncCue リポジトリの雛形（和英併記の README、AGENTS.md に境界ルール、核は版固定）。リポジトリができしだい。
 3. 核の独立リポジトリへの切り出し計画（Rust 核スレッドの宿題）に、cue-core・osc-core を含める。
 
 ## 6. 未確認
-- B の命令の細部（at の単位、再送、ノード側の保持数）は Rust 核スレッドと決める。
+- 命令の細部は PR #529 で決定済み。残りはノード後入りの状態送信と描く層。
 - MIDI/MTC の置き場（cue-core か別の time-in か）。
 - 名前の商標（同名検索 1 回で該当なし。公開前に調べる）。
