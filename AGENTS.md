@@ -1,0 +1,12 @@
+# AGENTS.md (SyncCue)
+
+## Boundary rules (absolute)
+1. ui-core and nodebase are embedded as packages. App differences are plugins. Never copy or patch the base inside this repo; fix the base package itself, bump its version, and pin it here.
+2. The shared cores (sync, show-format, cue, osc, timeline, mapping, calib) are pinned by version. No SyncCue-specific logic goes into a core.
+3. SyncCue's own settings live in a separate field `app.synccue` of the saved file; the base round-trips it without reading it.
+4. Do not copy code, images or wording from commercial software. Use published documentation only.
+5. Public docs are bilingual (Japanese and English).
+6. UI: nothing around a control may move when it is pressed or its value changes (see ui-core rules).
+
+## Status
+Spec v0 only: docs/spec-v0.ja.md. Work item ledger: claude-shared-docs workspace/ledger/product-structure.md.
