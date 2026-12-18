@@ -50,3 +50,9 @@ B の方針: 命令の語彙は cue-core の Event と 1 対 1（StartCue・Stop
 1. 後入りノードへの状態の一括送信: **SyncCue（master）側で送る**。Nodes パネルがノードの新規出現（h メッセージ）を見たら、いま生きているキューごとに、再生位置を進めた `start`（in = 今の位置、at = 今 + 0.5 秒）を cq で 1 回送る。ノードに状態を持たせない。理由: ノードを小さく保てる。やり直しはマスター側の変更だけで済む。
 2. キューを描く層: **Cue 専用の層（名前 `cue:<Cue ID>`）を、席ごとの Screen の既存レイヤー構造の上に動的に作って描く**。位置・四隅・メッシュ・ブレンドは Screen/Layer の既存の設定をそのまま使う（展示向けと同じ映像経路）。キューが終わったら層を消す。理由: 新しい描画経路を作らない。
 3. 実装の形（案）: アプリは nodebase の app-kit 上の Electron（照明ノードアプリと同じ）。cue-core・osc-core は wasm で取り込み、UDP は Electron の main 側。ui-core・nodebase は版固定。
+
+## 8. cq の送出側（SyncCue が master になる）（2026-12-18）
+SyncPlayer 側の受信・実行は設計済み（SyncPlayer docs/design/cue-runtime.md、PR #537）。SyncCue は protocol 1 の master として振る舞う必要がある。
+- master がやること: (1) ビーコン（UDP 47800、0.2 秒おき、ブロードキャスト＋`--to` 相当の宛先。`mid`・`since`・`cs`。ショーの時間軸 `s` は持たない）、(2) 時計の ping への応答（UDP 47801）、(3) 命令の送出（各 `cq` を同じ `seq` で 0.1 秒おきに 5 回。0.5 秒以上先の `at`）、(4) 後入りノードへの状態の出し直し（§7-1）、(5) 素材配布の TCP 47802（段 1 は SyncPlayer 側の既存の素材を使うので後回し）。
+- 置き場所: プロトコルの組み立て・解釈（ビーコンの形、ping 応答、cq の再送スケジューラ）は共有の核（SyncPlayer cross/proto）の master 側として足し、wasm で SyncCue から呼ぶ。UDP の送受信は Electron main（main-io）。SyncCue にプロトコルの複製は作らない。
+- 依頼: Rust 核スレッドに cross/proto の master 側を依頼（2026-12-18）。
