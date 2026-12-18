@@ -1,0 +1,3 @@
+[submodule "vendor/nodebase"]
+	path = vendor/nodebase
+	url = https://github.com/akiranakayasu-eng/nodebase
