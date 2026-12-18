@@ -1,0 +1,16 @@
+[package]
+name = "master-wasm"
+version = "0.1.0"
+edition = "2021"
+description = "WebAssembly facade over SyncPlayer's protocol-1 master side (MasterOut). No logic of its own."
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Pinned to an exact commit of SyncPlayer (cross/proto). Fix the core there, then bump this rev.
+syncplayer-proto = { git = "https://github.com/akiranakayasu-eng/SyncPlayer", rev = "4fc0974" }
+serde_json = "1"
+# The proto crate links getrandom for its encrypted-share code, which the master side never calls; on wasm32 there is no source, so a custom one that refuses.
+getrandom = { version = "0.2", features = ["custom"] }

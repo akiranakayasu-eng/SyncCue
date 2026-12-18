@@ -19,6 +19,7 @@
     "vendor/nodebase/packages/app-kit/src/env.d.ts"
   ],
   "exclude": [
-    "src/main-io.ts"
+    "src/main-io.ts",
+    "src/master-net.ts"
   ]
 }

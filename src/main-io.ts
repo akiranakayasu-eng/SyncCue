@@ -7,15 +7,27 @@ import dgram from "node:dgram";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { dialog } from "electron";
+import { startMasterNet } from "./master-net";
 
 /** 既定のポート。SyncPlayer の制御口（9310）・同期（47800 台）・Mitti（51000）と衝突しない。 / Default port: clear of SyncPlayer's control port (9310), sync (47800s) and Mitti (51000). */
 export const OSC_PORT = 51010;
 let sock: dgram.Socket | undefined;
 
 const playlistFilters = [{ name: "SyncCue playlist", extensions: ["syncplaylist", "json"] }];
+// SyncCue を SyncPlayer のノードに対する master にする（明示的に入れたときだけ。展示中の master を奪わないため）。
+// Become a protocol-1 master for SyncPlayer nodes only when asked, so a running exhibition master is never taken over by launching SyncCue.
+let master: Awaited<ReturnType<typeof startMasterNet>> | undefined;
+async function masterStart(to: string[]): Promise<void> {
+  if (master) return;
+  const wasmPath = process.env.SYNCCUE_MASTER_WASM ?? path.join(__dirname, "master_wasm.wasm");
+  master = await startMasterNet({ wasm: await fs.readFile(wasmPath), mid: `synccue-${process.pid}`, name: "SyncCue", ver: "0.1.0", to });
+}
 let pushToRenderer: ((id: string, payload: unknown) => void) | undefined;
 
 export const ioHandlers: Record<string, (payload: unknown) => void> = {
+  "synccue.master-start"(payload) { const to = (payload as { to?: unknown })?.to; void masterStart(Array.isArray(to) ? to.filter((x): x is string => typeof x === "string") : []).catch((e: Error) => pushToRenderer?.("synccue.master-error", { message: e.message })); },
+  "synccue.master-stop"() { master?.stop(); master = undefined; },
+  "synccue.cq-send"(payload) { const p = payload as { cmd?: unknown; inS?: unknown }; if (!master || !p?.cmd || typeof p.cmd !== "object") return; const s = master.send(p.cmd as never, typeof p.inS === "number" ? p.inS : undefined); pushToRenderer?.("synccue.cq-sent", s ?? null); },
   // プレイリストの開く・保存（.syncplaylist は cue-core の Playlist の JSON）。 / Open and save a playlist (.syncplaylist is cue-core's Playlist as JSON).
   "synccue.playlist-open"() {
     void dialog.showOpenDialog({ properties: ["openFile"], filters: playlistFilters }).then(async (r) => {

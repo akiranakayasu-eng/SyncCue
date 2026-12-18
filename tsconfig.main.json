@@ -7,13 +7,15 @@
     "noEmit": true,
     "skipLibCheck": true,
     "lib": [
-      "ES2022"
+      "ES2022",
+      "DOM"
     ],
     "types": [
       "node"
     ]
   },
   "include": [
-    "src/main-io.ts"
+    "src/main-io.ts",
+    "src/master-net.ts"
   ]
 }
