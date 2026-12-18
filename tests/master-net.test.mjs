@@ -15,3 +15,11 @@ const cq = got.filter((x) => x.k === "cq"), b = got.filter((x) => x.k === "b");
 assert.equal(cq.length, 5, "5 copies"); assert.ok(cq.every((x) => x.seq === 1 && x.mid === "t1" && x.cmd.c === "start" && x.cmd.at > 0.5));
 assert.ok(b.length >= 3 && b.length <= 6, `beacons ${b.length}`); assert.equal(b[0].s.playing, false); assert.equal(b.at(-1).cs, 1);
 m.stop(); rx.close(); ping.close(); console.log(`master-net test: ok (${b.length} beacons, ${cq.length} cq copies)`);
+// route rules (the isolation): unicast only unless broadcast is explicitly allowed; the box address is dropped; nothing configured = refused
+const { masterRoute } = await import("/tmp/master-net.mjs");
+assert.ok("error" in masterRoute([], {}));
+assert.deepEqual(masterRoute(["192.0.2.5", "10.7.157.223"], {}), { to: ["192.0.2.5"], broadcast: [] });
+assert.deepEqual(masterRoute([], { SYNCCUE_TO: "192.0.2.6, 192.0.2.7" }), { to: ["192.0.2.6", "192.0.2.7"], broadcast: [] });
+assert.ok("error" in masterRoute(["10.7.157.223"], {}));
+assert.deepEqual(masterRoute([], { SYNCCUE_ALLOW_BROADCAST: "1" }).broadcast, ["255.255.255.255", "127.0.0.1"]);
+console.log("master route rules: ok");

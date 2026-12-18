@@ -24,3 +24,13 @@ export async function startMasterNet(o: MasterNetOptions) {
     stop() { clearInterval(timer); master.dispose(); out.close(); clock.close(); },
   };
 }
+
+/** Never sent to, whatever is configured (Akira's standing rule: the box at this address is never a target). */
+export const NEVER_SEND_TO = ["10.7.157.223"];
+/** The beacon route of a test or show run. Unicast only unless SYNCCUE_ALLOW_BROADCAST=1: a launched SyncCue never reaches machines it was not told about (Pro, other nodes). */
+export function masterRoute(to: string[], env: Record<string, string | undefined>): { to: string[]; broadcast: string[] } | { error: string } {
+  const list = [...new Set([...to, ...(env.SYNCCUE_TO ?? "").split(",").map((x) => x.trim()).filter(Boolean)])].filter((a) => !NEVER_SEND_TO.includes(a));
+  const allowB = env.SYNCCUE_ALLOW_BROADCAST === "1";
+  if (!list.length && !allowB) return { error: "No target: set SYNCCUE_TO=ip,ip (unicast) or SYNCCUE_ALLOW_BROADCAST=1 / 送り先が未設定です" };
+  return { to: list, broadcast: allowB ? ["255.255.255.255", "127.0.0.1"] : [] };
+}

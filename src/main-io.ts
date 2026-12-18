@@ -7,7 +7,7 @@ import dgram from "node:dgram";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { dialog } from "electron";
-import { startMasterNet } from "./master-net";
+import { startMasterNet, masterRoute } from "./master-net";
 import { type Sender } from "../vendor/nodebase/packages/output/src";
 import { createNodeSender } from "../vendor/nodebase/packages/output/src/node";
 
@@ -21,8 +21,9 @@ const playlistFilters = [{ name: "SyncCue playlist", extensions: ["syncplaylist"
 let master: Awaited<ReturnType<typeof startMasterNet>> | undefined;
 async function masterStart(to: string[]): Promise<void> {
   if (master) return;
+  const route = masterRoute(to, process.env); if ("error" in route) throw new Error(route.error);
   const wasmPath = process.env.SYNCCUE_MASTER_WASM ?? path.join(__dirname, "master_wasm.wasm");
-  master = await startMasterNet({ wasm: await fs.readFile(wasmPath), mid: `synccue-${process.pid}`, name: "SyncCue", ver: "0.1.0", to });
+  master = await startMasterNet({ wasm: await fs.readFile(wasmPath), mid: `synccue-${process.pid}`, name: "SyncCue", ver: "0.1.0", to: route.to, broadcast: route.broadcast });
 }
 // 照明の sACN 送出（基盤の lighting が renderer から渡す universe を送る）。 / sACN output: sends the universes the base lighting plugin hands over.
 let sacn: Sender | undefined;
