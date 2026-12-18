@@ -3,7 +3,7 @@
 //! Time is passed in as `now_ms` (f64, whole milliseconds); nothing here reads a clock.
 use cue_core::osc::{decode_packet, encode};
 use cue_core::router::{route, status_messages};
-use cue_core::{Command, Engine, EngineState, Event, PanicAction, Playlist};
+use cue_core::{address_list, Command, Engine, Event, Playlist};
 use serde_json::{json, Value};
 use std::cell::RefCell;
 
@@ -26,22 +26,7 @@ unsafe fn input<'a>(p: *const u8, n: usize) -> &'a [u8] { std::slice::from_raw_p
 /// `p` and `n` must come from `cue_alloc(n)` or from a returned buffer (`4 + length`).
 #[no_mangle] pub unsafe extern "C" fn cue_free(p: *mut u8, n: usize) { drop(Box::from_raw(std::ptr::slice_from_raw_parts_mut(p, n))); }
 
-fn state_name(s: EngineState) -> &'static str {
-    match s { EngineState::Stopped => "stopped", EngineState::Playing => "playing", EngineState::Paused => "paused", EngineState::WaitingAtStart => "waitingAtStart", EngineState::WaitingAtEnd => "waitingAtEnd" }
-}
-fn event_json(e: &Event) -> Value {
-    match e {
-        Event::StartCue { cue, at_ms } => json!({"e": "startCue", "cue": cue, "atMs": at_ms}),
-        Event::StopCue { cue } => json!({"e": "stopCue", "cue": cue}),
-        Event::CrossfadeStart { from, to, duration_ms, at_ms } => json!({"e": "crossfadeStart", "from": from, "to": to, "durationMs": duration_ms, "atMs": at_ms}),
-        Event::Paused => json!({"e": "paused"}),
-        Event::Resumed => json!({"e": "resumed"}),
-        Event::Panic { action } => json!({"e": "panic", "action": match action { PanicAction::FadeOutPause => "fadeOutPause", PanicAction::FadeOutRewind => "fadeOutRewind", PanicAction::FadeOutLoadNext => "fadeOutLoadNext" }}),
-        Event::OpacityChanged { cue, value } => json!({"e": "opacityChanged", "cue": cue, "value": value}),
-        Event::StatusChanged => json!({"e": "statusChanged"}),
-    }
-}
-fn events_json(es: &[Event]) -> Value { json!({"ok": true, "events": es.iter().map(event_json).collect::<Vec<_>>()}) }
+fn events_json(es: &[Event]) -> Value { json!({"ok": true, "events": es}) }
 fn err(msg: &str) -> Value { json!({"ok": false, "error": msg}) }
 
 fn with_engine<R>(h: u32, f: impl FnOnce(&mut Engine) -> R) -> Option<R> {
@@ -58,29 +43,22 @@ fn with_engine<R>(h: u32, f: impl FnOnce(&mut Engine) -> R) -> Option<R> {
 }
 #[no_mangle] pub extern "C" fn engine_free(h: u32) { ENGINES.with(|e| { if let Some(s) = e.borrow_mut().get_mut((h as usize).wrapping_sub(1)) { *s = None; } }) }
 
-/// Simple commands by name: play pause togglePlay stop next previous first last panic.
+/// A command as cue-core's own JSON form: a bare name for unit variants (`"Play"`, `"TogglePlay"`, `"Panic"`)
+/// or an object (`{"GotoCue":"A"}`, `{"SetOpacity":{"target":"Current","value":0.5}}`).
 /// # Safety
-/// `p`/`n` must be a valid buffer from `cue_alloc` (UTF-8 name, or JSON {"goto": name} / {"gotoId": id}).
+/// `p`/`n` must be a valid buffer from `cue_alloc` (UTF-8 JSON).
 #[no_mangle] pub unsafe extern "C" fn engine_command(h: u32, p: *const u8, n: usize, now_ms: f64) -> *mut u8 {
-    let s = String::from_utf8_lossy(input(p, n)).to_string();
-    let cmd = match s.as_str() {
-        "play" => Some(Command::Play), "pause" => Some(Command::Pause), "togglePlay" => Some(Command::TogglePlay), "stop" => Some(Command::Stop),
-        "next" => Some(Command::Next), "previous" => Some(Command::Previous), "first" => Some(Command::First), "last" => Some(Command::Last), "panic" => Some(Command::Panic),
-        other => serde_json::from_str::<Value>(other).ok().and_then(|v| {
-            if let Some(x) = v.get("goto").and_then(Value::as_str) { Some(Command::GotoCue(x.to_string())) }
-            else { v.get("gotoId").and_then(Value::as_str).map(|x| Command::GotoCueId(x.to_string())) }
-        }),
-    };
-    let Some(cmd) = cmd else { return out_json(&err("unknown command")) };
+    let Ok(cmd) = serde_json::from_slice::<Command>(input(p, n)) else { return out_json(&err("unknown command")) };
     match with_engine(h, |e| e.command(cmd, now_ms as u64)) { Some(es) => out_json(&events_json(&es)), None => out_json(&err("bad handle")) }
 }
 #[no_mangle] pub extern "C" fn engine_tick(h: u32, now_ms: f64) -> *mut u8 {
     match with_engine(h, |e| e.tick(now_ms as u64)) { Some(es) => out_json(&events_json(&es)), None => out_json(&err("bad handle")) }
 }
 #[no_mangle] pub extern "C" fn engine_status(h: u32) -> *mut u8 {
-    match with_engine(h, |e| { let s = e.status(); json!({"ok": true, "currentName": s.current_name, "currentCueId": s.current_cue_id, "timeLeftMs": s.time_left_ms, "positionMs": s.position_ms, "state": state_name(s.state), "nextName": s.next_name}) }) {
-        Some(v) => out_json(&v), None => out_json(&err("bad handle")) }
+    match with_engine(h, |e| e.status()) { Some(st) => out_json(&json!({"ok": true, "status": st})), None => out_json(&err("bad handle")) }
 }
+/// The address list for an OSC Query answer (direction, argument tags, origin).
+#[no_mangle] pub extern "C" fn osc_addresses() -> *mut u8 { out_json(&json!({"ok": true, "addresses": address_list()})) }
 /// One received OSC packet: decode, route each message to a command, apply it. Unknown addresses are reported, not fatal.
 /// # Safety
 /// `p`/`n` must be a valid buffer from `cue_alloc`.

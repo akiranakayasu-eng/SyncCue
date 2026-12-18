@@ -5,7 +5,7 @@ version = 4
 [[package]]
 name = "cue-core"
 version = "0.1.0"
-source = "git+https://github.com/akiranakayasu-eng/SyncPlayer?rev=4bd9c90f1115a316ebe2e703f0344ef06cce073f#4bd9c90f1115a316ebe2e703f0344ef06cce073f"
+source = "git+https://github.com/akiranakayasu-eng/SyncPlayer?rev=6b9197578e8fba99bb6caa3a2dce0a4dafed8956#6b9197578e8fba99bb6caa3a2dce0a4dafed8956"
 dependencies = [
  "serde",
  "serde_json",

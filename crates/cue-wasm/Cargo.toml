@@ -10,5 +10,5 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 # Pinned to an exact commit of SyncPlayer (cross/cue-core). Fix the core there, then bump this rev.
-cue-core = { git = "https://github.com/akiranakayasu-eng/SyncPlayer", rev = "4bd9c90f1115a316ebe2e703f0344ef06cce073f" }
+cue-core = { git = "https://github.com/akiranakayasu-eng/SyncPlayer", rev = "6b9197578e8fba99bb6caa3a2dce0a4dafed8956" }
 serde_json = "1"

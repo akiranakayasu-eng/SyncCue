@@ -13,14 +13,15 @@ const playlist = { version: 1, fps: 25, loop_playlist: false, cues: [
   { id: "b", name: "B", clip: "b.mov", clip_duration_ms: 4000 } ] };
 const [pp, pn] = put(enc.encode(JSON.stringify(playlist)));
 const h = x.engine_new(pp, pn); assert.ok(h >= 1, "engine_new");
-let r = cmd(h, "play", 1000);
-assert.equal(r.ok, true); assert.ok(r.events.some((e) => e.e === "startCue" && e.cue === "a"), JSON.stringify(r));
-const st = json(x.engine_status(h)); assert.equal(st.state, "playing"); assert.equal(st.currentName, "A");
-r = cmd(h, "next", 2000); assert.ok(r.events.some((e) => (e.e === "startCue" && e.cue === "b") || e.e === "crossfadeStart"), JSON.stringify(r));
-assert.equal(cmd(h, "bogus", 0).ok, false);
+let r = cmd(h, '"Play"', 1000);
+assert.equal(r.ok, true); assert.ok(r.events.some((e) => e.StartCue?.cue === "a"), JSON.stringify(r));
+const st = json(x.engine_status(h)).status; assert.equal(st.state, "Playing"); assert.equal(st.current_name, "A");
+r = cmd(h, '"Next"', 2000); assert.ok(r.events.some((e) => e.StartCue?.cue === "b" || e.CrossfadeStart), JSON.stringify(r));
+assert.equal(cmd(h, '"Bogus"', 0).ok, false);
 // OSC: "/mitti/togglePlay" with no args, built by hand (address padded to 4 bytes, then type tag ",").
 const addr = enc.encode("/mitti/togglePlay\0\0\0"), tag = enc.encode(",\0\0\0"); const pkt = new Uint8Array(addr.length + 4); pkt.set(addr); pkt.set(tag, addr.length);
-const [op, on] = put(pkt); const o = json(x.osc_apply(h, op, on, 3000)); assert.equal(o.ok, true, JSON.stringify(o)); assert.ok(o.events.some((e) => e.e === "paused"), JSON.stringify(o));
+const [op, on] = put(pkt); const o = json(x.osc_apply(h, op, on, 3000)); assert.equal(o.ok, true, JSON.stringify(o)); assert.ok(o.events.some((e) => e === "Paused"), JSON.stringify(o));
+const ad = json(x.osc_addresses()); assert.ok(ad.addresses.some((a) => a.address === "/mitti/play"), "address list");
 const sb = take(x.osc_status(h)); assert.ok(sb.length > 4, "status packets");
 x.engine_free(h);
 console.log("cue-wasm smoke: ok");
