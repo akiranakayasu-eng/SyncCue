@@ -12,4 +12,4 @@
 Spec v0 only: docs/spec-v0.ja.md. Work item ledger: claude-shared-docs workspace/ledger/product-structure.md.
 
 ## How nodebase is embedded (decided 2026-12-18)
-`vendor/nodebase` is a git submodule pinned to an exact commit (now 544c550). It is never edited here: fix nodebase itself, bump the pin, and run this repo's tests before adopting (nodebase docs/pinning-guide.md). `src/config.ts` is the app's plugin list and layout; the shell is built with `NODEBASE_APP` pointing to it. The scaffold has not been built yet (npm install and typecheck are not verified).
+`vendor/nodebase` is a git submodule pinned to an exact commit (now 544c550). It is never edited here: fix nodebase itself, bump the pin, and run this repo's tests before adopting (nodebase docs/pinning-guide.md). `src/config.ts` is the app's plugin list and layout; the shell is built with `NODEBASE_APP` pointing to it. Verified 2026-12-18: `npm install --ignore-scripts`, `npx tsc --noEmit` and `npm run build:shell` (vite build) pass; the Electron window itself has not been launched.
