@@ -24,7 +24,7 @@ const samplePlaylist: Playlist = { version: 1, fps: 25, loop_playlist: false, cu
   { id: "c3", name: "Finale", clip: "finale.mov", clip_duration_ms: 15000 } ] };
 const cuePlugin: Plugin = {
   id: "app.synccue.cues", version: "0.1.0", name: "SyncCue cues", description: "Cue List panel on cue-core (wasm).",
-  register(host) { host.registerPanel(makeCueListPanel(() => createCueEngine(fetch(wasmUrl), samplePlaylist), samplePlaylist)); },
+  register(host) { host.registerPanel(makeCueListPanel((pl) => createCueEngine(fetch(wasmUrl), pl), samplePlaylist)); },
 };
 const mappingPlugin: Plugin = {
   id: "app.synccue.mapping", version: "0.1.0", name: "SyncCue mapping", description: "Mapping panel on stage-core (wasm).",
