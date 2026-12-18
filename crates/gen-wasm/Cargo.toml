@@ -1,0 +1,13 @@
+[package]
+name = "gen-wasm"
+version = "0.1.0"
+edition = "2021"
+description = "WebAssembly facade over gen-core (generated test patterns). No logic of its own."
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Pinned to an exact commit of SyncPlayer (cross/gen-core). Fix the core there, then bump this rev.
+gen-core = { git = "https://github.com/akiranakayasu-eng/SyncPlayer", rev = "4fc0974" }

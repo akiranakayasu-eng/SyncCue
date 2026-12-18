@@ -9,6 +9,9 @@ import { createCueEngine, type Playlist } from "./cue-engine";
 import { makeCueListPanel } from "./cue-list-panel";
 import { createMappingEngine } from "./mapping-engine";
 import { makeMappingPanel } from "./mapping-panel";
+import { createGenEngine } from "./gen-engine";
+import { makePatternsPanel } from "./patterns-panel";
+import genWasmUrl from "../crates/gen-wasm/target/wasm32-unknown-unknown/release/gen_wasm.wasm?url";
 import mapWasmUrl from "../crates/mapping-wasm/target/wasm32-unknown-unknown/release/mapping_wasm.wasm?url";
 import wasmUrl from "../crates/cue-wasm/target/wasm32-unknown-unknown/release/cue_wasm.wasm?url";
 import { makeLayout, standardFourPanel, loadUiCore, ResetLayoutButton, VersionLabel, createOneUndo } from "../vendor/nodebase/packages/app-kit/src";
@@ -31,12 +34,16 @@ const mappingPlugin: Plugin = {
   id: "app.synccue.mapping", version: "0.1.0", name: "SyncCue mapping", description: "Mapping panel on stage-core (wasm).",
   register(host) { host.registerPanel(makeMappingPanel(() => createMappingEngine(fetch(mapWasmUrl)))); },
 };
+const patternsPlugin: Plugin = {
+  id: "app.synccue.patterns", version: "0.1.0", name: "SyncCue patterns", description: "Patterns panel on gen-core (wasm).",
+  register(host) { host.registerPanel(makePatternsPanel(() => createGenEngine(fetch(genWasmUrl)))); },
+};
 // 深度・骨格の入力（基盤の汎用部品。ダンス連動の入口）/ Depth & skeleton input (generic base parts; entry of the dance link).
 const bodyInputPlugin: Plugin = {
   id: "app.synccue.body", version: "0.1.0", name: "SyncCue body input", description: "Body input panel (base part).",
   register(host) { host.registerPanel(bodyPanel()); },
 };
-export const plugins: Plugin[] = [stdPlugin, bodyPlugin, cuePlugin, mappingPlugin, bodyInputPlugin];
+export const plugins: Plugin[] = [stdPlugin, bodyPlugin, cuePlugin, mappingPlugin, patternsPlugin, bodyInputPlugin];
 export const jobIds: string[] = [];
 export const spawnWorker = (): Worker => new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
 
