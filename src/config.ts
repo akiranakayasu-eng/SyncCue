@@ -6,6 +6,9 @@ import { createHistory, type Graph, type Plugin } from "../vendor/nodebase/packa
 import { stdPlugin } from "../vendor/nodebase/packages/std/src";
 import { createCueEngine, type Playlist } from "./cue-engine";
 import { makeCueListPanel } from "./cue-list-panel";
+import { createMappingEngine } from "./mapping-engine";
+import { makeMappingPanel } from "./mapping-panel";
+import mapWasmUrl from "../crates/mapping-wasm/target/wasm32-unknown-unknown/release/mapping_wasm.wasm?url";
 import wasmUrl from "../crates/cue-wasm/target/wasm32-unknown-unknown/release/cue_wasm.wasm?url";
 import { makeLayout, standardFourPanel, loadUiCore, ResetLayoutButton, VersionLabel, createOneUndo } from "../vendor/nodebase/packages/app-kit/src";
 
@@ -23,7 +26,11 @@ const cuePlugin: Plugin = {
   id: "app.synccue.cues", version: "0.1.0", name: "SyncCue cues", description: "Cue List panel on cue-core (wasm).",
   register(host) { host.registerPanel(makeCueListPanel(() => createCueEngine(fetch(wasmUrl), samplePlaylist), samplePlaylist)); },
 };
-export const plugins: Plugin[] = [stdPlugin, cuePlugin];
+const mappingPlugin: Plugin = {
+  id: "app.synccue.mapping", version: "0.1.0", name: "SyncCue mapping", description: "Mapping panel on stage-core (wasm).",
+  register(host) { host.registerPanel(makeMappingPanel(() => createMappingEngine(fetch(mapWasmUrl)))); },
+};
+export const plugins: Plugin[] = [stdPlugin, cuePlugin, mappingPlugin];
 export const jobIds: string[] = [];
 export const spawnWorker = (): Worker => new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
 

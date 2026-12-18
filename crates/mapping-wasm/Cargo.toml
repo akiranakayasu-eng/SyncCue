@@ -1,0 +1,15 @@
+[package]
+name = "mapping-wasm"
+version = "0.1.0"
+edition = "2021"
+description = "WebAssembly facade over stage-core (Stage / Surface / Screen coordinate math), JSON in and out. No logic of its own."
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# Pinned to an exact commit of SyncPlayer (cross/stage-core). Fix the core there, then bump this rev.
+stage-core = { git = "https://github.com/akiranakayasu-eng/SyncPlayer", rev = "2f57d9d5d64b4c586c0b8d36b4e7f31e962fa3ff" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

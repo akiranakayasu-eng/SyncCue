@@ -6,8 +6,8 @@
   "scripts": {
     "build:shell": "npm run build:wasm && NODEBASE_APP=$PWD/src/config.ts NODEBASE_APP_MAIN=$PWD/src/main-io.ts npm run build -w @nodebase/shell",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.main.json",
-    "build:wasm": "cargo build --release --lib --target wasm32-unknown-unknown --manifest-path crates/cue-wasm/Cargo.toml",
-    "test:wasm": "npm run build:wasm && node tests/cue-wasm.smoke.mjs"
+    "build:wasm": "cargo build --release --lib --target wasm32-unknown-unknown --manifest-path crates/cue-wasm/Cargo.toml && cargo build --release --lib --target wasm32-unknown-unknown --manifest-path crates/mapping-wasm/Cargo.toml",
+    "test:wasm": "npm run build:wasm && node tests/cue-wasm.smoke.mjs && node tests/mapping-wasm.smoke.mjs"
   },
   "workspaces": [
     "vendor/nodebase/packages/*",

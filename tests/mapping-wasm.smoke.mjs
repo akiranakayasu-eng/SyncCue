@@ -1,0 +1,20 @@
+// Smoke test: load mapping_wasm.wasm; check corners, a mesh round trip, a degenerate quad and bad input. Run: npm run test:wasm
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+const { instance } = await WebAssembly.instantiate(readFileSync("crates/mapping-wasm/target/wasm32-unknown-unknown/release/mapping_wasm.wasm"), {});
+const x = instance.exports, enc = new TextEncoder(), dec = new TextDecoder();
+const call = (f, v) => { const b = enc.encode(typeof v === "string" ? v : JSON.stringify(v)); const p = x.map_alloc(b.length); new Uint8Array(x.memory.buffer, p, b.length).set(b); const r = f(p, b.length); x.map_free(p, b.length); const n = new DataView(x.memory.buffer).getUint32(r, true); const o = JSON.parse(dec.decode(new Uint8Array(x.memory.buffer, r + 4, n))); x.map_free(r, 4 + n); return o; };
+const P = (x, y) => ({ x, y });
+const quad = { corners: [P(0.1, 0.15), P(0.8, 0.05), P(0.9, 0.85), P(0.05, 0.7)], mesh_cols: 1, mesh_rows: 1, mesh: [P(0, 0), P(0, 0), P(0, 0), P(0, 0)] };
+let r = call(x.map_stage_points, { surface: quad, uv: [[0, 0], [1, 0], [1, 1], [0, 1]] });
+assert.equal(r.ok, true); quad.corners.forEach((c, i) => { assert.ok(Math.abs(r.points[i][0] - c.x) < 1e-12 && Math.abs(r.points[i][1] - c.y) < 1e-12, `corner ${i}`); });
+const mesh = { ...quad, mesh_cols: 3, mesh_rows: 2, mesh: Array.from({ length: 12 }, () => P(0, 0)) }; mesh.mesh[5] = P(0.02, -0.015);
+const q = call(x.map_stage_points, { surface: mesh, uv: [[0.4, 0.6]] }).points[0];
+const uv = call(x.map_surface_point_at, { surface: mesh, q }).uv; assert.ok(Math.abs(uv[0] - 0.4) < 1e-6 && Math.abs(uv[1] - 0.6) < 1e-6, JSON.stringify(uv));
+const line = { ...quad, corners: [P(0, 0), P(0.5, 0.5), P(1, 1), P(0.25, 0.25)] };
+assert.equal(call(x.map_surface_point_at, { surface: line, q: [0.4, 0.4] }).uv, null);
+assert.equal(call(x.map_stage_points, { surface: { ...quad, mesh_cols: 3 }, uv: [[0, 0]] }).ok, false, "bad mesh size is refused");
+assert.equal(call(x.map_stage_points, "not json").ok, false);
+const sc = { corners: [P(0, 0), P(0.5, 0), P(0.5, 1), P(0, 1)], blend: [0, 0, 0, 0], gamma: 2.2 };
+const fr = call(x.map_stage_to_frame, { screen: sc, q: [0.25, 0.5] }).frame; assert.ok(Math.abs(fr[0] - 0.5) < 1e-12 && Math.abs(fr[1] - 0.5) < 1e-12);
+console.log("mapping-wasm smoke: ok");
