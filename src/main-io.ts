@@ -8,6 +8,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { dialog } from "electron";
 import { startMasterNet } from "./master-net";
+import { type Sender } from "../vendor/nodebase/packages/output/src";
+import { createNodeSender } from "../vendor/nodebase/packages/output/src/node";
 
 /** 既定のポート。SyncPlayer の制御口（9310）・同期（47800 台）・Mitti（51000）と衝突しない。 / Default port: clear of SyncPlayer's control port (9310), sync (47800s) and Mitti (51000). */
 export const OSC_PORT = 51010;
@@ -22,9 +24,16 @@ async function masterStart(to: string[]): Promise<void> {
   const wasmPath = process.env.SYNCCUE_MASTER_WASM ?? path.join(__dirname, "master_wasm.wasm");
   master = await startMasterNet({ wasm: await fs.readFile(wasmPath), mid: `synccue-${process.pid}`, name: "SyncCue", ver: "0.1.0", to });
 }
+// 照明の sACN 送出（基盤の lighting が renderer から渡す universe を送る）。 / sACN output: sends the universes the base lighting plugin hands over.
+let sacn: Sender | undefined;
 let pushToRenderer: ((id: string, payload: unknown) => void) | undefined;
 
 export const ioHandlers: Record<string, (payload: unknown) => void> = {
+  "lighting.sacn"(payload) {
+    const p = payload as { universe?: unknown; slots?: unknown };
+    if (!Number.isInteger(p?.universe) || !(p.slots instanceof Uint8Array)) return; // 形が違うものは捨てる / ignore malformed
+    sacn ??= createNodeSender({ sourceName: "SyncCue" }); sacn.sendSacn(p.universe as number, p.slots);
+  },
   "synccue.master-start"(payload) { const to = (payload as { to?: unknown })?.to; void masterStart(Array.isArray(to) ? to.filter((x): x is string => typeof x === "string") : []).catch((e: Error) => pushToRenderer?.("synccue.master-error", { message: e.message })); },
   "synccue.master-stop"() { master?.stop(); master = undefined; },
   "synccue.cq-send"(payload) { const p = payload as { cmd?: unknown; inS?: unknown }; if (!master || !p?.cmd || typeof p.cmd !== "object") return; const s = master.send(p.cmd as never, typeof p.inS === "number" ? p.inS : undefined); pushToRenderer?.("synccue.cq-sent", s ?? null); },

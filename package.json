@@ -7,21 +7,23 @@
     "build:shell": "npm run build:wasm && NODEBASE_APP=$PWD/src/config.ts NODEBASE_APP_MAIN=$PWD/src/main-io.ts npm run build -w @nodebase/shell",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.main.json",
     "build:wasm": "cargo build --release --lib --target wasm32-unknown-unknown --manifest-path crates/cue-wasm/Cargo.toml && cargo build --release --lib --target wasm32-unknown-unknown --manifest-path crates/mapping-wasm/Cargo.toml && cargo build --release --lib --target wasm32-unknown-unknown --manifest-path crates/gen-wasm/Cargo.toml && cargo build --release --lib --target wasm32-unknown-unknown --manifest-path crates/master-wasm/Cargo.toml",
-    "test:wasm": "npm run build:wasm && node tests/cue-wasm.smoke.mjs && node tests/mapping-wasm.smoke.mjs && node tests/gen-wasm.smoke.mjs && node tests/master-wasm.smoke.mjs && node tests/master-net.test.mjs"
+    "test:wasm": "npm run build:wasm && node tests/cue-wasm.smoke.mjs && node tests/mapping-wasm.smoke.mjs && node tests/gen-wasm.smoke.mjs && node tests/master-wasm.smoke.mjs && node tests/master-net.test.mjs && node tests/dance-pipeline.test.mjs"
   },
   "workspaces": [
     "vendor/nodebase/packages/*",
     "vendor/nodebase/apps/shell"
   ],
   "devDependencies": {
-    "typescript": "5.6.3",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
+    "@types/node": "22.10.0",
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1",
     "@vitejs/plugin-react": "4.3.4",
-    "vite": "5.4.11",
     "electron": "33.2.0",
-    "@types/node": "22.10.0"
+    "fast-xml-parser": "4.5.0",
+    "fflate": "0.8.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "typescript": "5.6.3",
+    "vite": "5.4.11"
   }
 }

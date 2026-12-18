@@ -4,7 +4,9 @@
 import { createElement, Fragment } from "react";
 import { createHistory, type Graph, type Plugin } from "../vendor/nodebase/packages/core/src";
 import { stdPlugin } from "../vendor/nodebase/packages/std/src";
-import { bodyPanel, bodyPlugin } from "../vendor/nodebase/packages/ui/src";
+import { bodyPanel, bodyPlugin, bodyFeaturesPlugin, linkPlugin } from "../vendor/nodebase/packages/ui/src";
+import { createLightingPlugin, registerFixtureMode, sampleRgbMode } from "../vendor/nodebase/packages/lighting/src";
+import { oscOutPlugin } from "./osc-out-node";
 import { createCueEngine, type Playlist } from "./cue-engine";
 import { makeCueListPanel } from "./cue-list-panel";
 import { createMappingEngine } from "./mapping-engine";
