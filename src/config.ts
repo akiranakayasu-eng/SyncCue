@@ -4,6 +4,7 @@
 import { createElement, Fragment } from "react";
 import { createHistory, type Graph, type Plugin } from "../vendor/nodebase/packages/core/src";
 import { stdPlugin } from "../vendor/nodebase/packages/std/src";
+import { bodyPanel, bodyPlugin } from "../vendor/nodebase/packages/ui/src";
 import { createCueEngine, type Playlist } from "./cue-engine";
 import { makeCueListPanel } from "./cue-list-panel";
 import { createMappingEngine } from "./mapping-engine";
@@ -30,7 +31,12 @@ const mappingPlugin: Plugin = {
   id: "app.synccue.mapping", version: "0.1.0", name: "SyncCue mapping", description: "Mapping panel on stage-core (wasm).",
   register(host) { host.registerPanel(makeMappingPanel(() => createMappingEngine(fetch(mapWasmUrl)))); },
 };
-export const plugins: Plugin[] = [stdPlugin, cuePlugin, mappingPlugin];
+// 深度・骨格の入力（基盤の汎用部品。ダンス連動の入口）/ Depth & skeleton input (generic base parts; entry of the dance link).
+const bodyInputPlugin: Plugin = {
+  id: "app.synccue.body", version: "0.1.0", name: "SyncCue body input", description: "Body input panel (base part).",
+  register(host) { host.registerPanel(bodyPanel()); },
+};
+export const plugins: Plugin[] = [stdPlugin, bodyPlugin, cuePlugin, mappingPlugin, bodyInputPlugin];
 export const jobIds: string[] = [];
 export const spawnWorker = (): Worker => new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
 
