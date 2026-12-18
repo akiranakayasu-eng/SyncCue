@@ -37,8 +37,13 @@ export function makeCueListPanel(getEngine: () => Promise<CueEngine>, playlist: 
         state.textContent = st.state; now.textContent = st.current_name ?? "—"; left.textContent = hms(st.time_left_ms);
         rows.forEach((r, i) => { r.style.background = playlist.cues[i].name === st.current_name || playlist.cues[i].id === st.current_cue_id ? "var(--nb-accent)" : ""; r.style.color = r.style.background ? "var(--nb-on-accent)" : ""; });
       };
-      void getEngine().then((e) => { if (dead) { e.dispose(); return; } engine = e; refresh(); timer = window.setInterval(() => { engine!.tick(clock()); refresh(); }, 100); });
-      return () => { dead = true; if (timer) clearInterval(timer); engine?.dispose(); };
+      let unsub: (() => void) | undefined; const lastPeers = new Map<string, { address: string; port: number; at: number }>();
+      const io = (globalThis as unknown as { nodebaseIO?: { send(id: string, p: unknown): void; on?(id: string, cb: (p: unknown) => void): () => void } }).nodebaseIO;
+      const reply = (to: { address: string; port: number }) => { for (const data of engine!.oscStatus()) io!.send("synccue.osc-out", { address: to.address, port: to.port, data }); };
+      void getEngine().then((e) => { if (dead) { e.dispose(); return; } engine = e; refresh();
+        unsub = io?.on?.("synccue.osc-in", (p) => { const m = p as { data: Uint8Array; address: string; port: number }; engine!.osc(m.data, clock()); lastPeers.set(`${m.address}:${m.port}`, { address: m.address, port: m.port, at: clock() }); refresh(); reply(m); }); timer = window.setInterval(() => { engine!.tick(clock()); refresh(); }, 100); });
+      const replyTimer = window.setInterval(() => { if (!engine || !io) return; for (const [k, v] of lastPeers) { if (clock() - v.at > 60000) lastPeers.delete(k); else reply(v); } }, 1000);
+      return () => { dead = true; if (timer) clearInterval(timer); clearInterval(replyTimer); unsub?.(); engine?.dispose(); };
     },
   };
 }
