@@ -13,7 +13,8 @@ export function makeCueListPanel(getEngine: () => Promise<CueEngine>, playlist: 
     mount(container) {
       const root = container as unknown as El & HTMLElement; const d = root.ownerDocument;
       const mk = <K extends keyof HTMLElementTagNameMap>(tag: K, css = "", text = "") => { const e = d.createElement(tag); if (css) e.style.cssText = css; if (text) e.textContent = text; return e; };
-      const wrap = mk("div", "display:flex;flex-direction:column;height:100%;min-height:0;font-size:var(--nb-font-body);color:var(--nb-fg)");
+      const wrap = mk("div", "display:flex;flex-direction:column;min-height:100%;font-size:var(--nb-font-body);color:var(--nb-fg)");
+      wrap.setAttribute("data-testid", "cue-panel");
       const head = mk("div", "display:flex;align-items:center;gap:var(--nb-space-2);padding:var(--nb-space-2);border-bottom:var(--nb-border-w) solid var(--nb-line);flex:none");
       const state = mk("span", "width:10ch;flex:none;color:var(--nb-muted)", "—");
       const now = mk("span", "flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap", "—");
@@ -22,7 +23,7 @@ export function makeCueListPanel(getEngine: () => Promise<CueEngine>, playlist: 
       const bar = mk("div", "display:flex;flex-wrap:wrap;gap:var(--nb-space-1);padding:var(--nb-space-2);flex:none");
       const btn = (label: string, cmd: string) => { const b = mk("button", "width:9ch;height:var(--nb-ctl-h);flex:none", label); b.setAttribute("data-testid", `cue-${cmd}`); b.addEventListener("click", () => run(cmd)); return b; };
       bar.append(btn("再生 / Play", "Play"), btn("一時停止 / Pause", "Pause"), btn("前 / Prev", "Previous"), btn("次 / Next", "Next"), btn("停止 / Stop", "Stop"), btn("パニック / Panic", "Panic"));
-      const list = mk("div", "flex:1 1 auto;min-height:0;overflow:auto");
+      const list = mk("div", "flex:1 0 auto");
       const rows = playlist.cues.map((c, i) => {
         const r = mk("div", "display:flex;align-items:center;gap:var(--nb-space-2);height:var(--nb-ctl-h);padding:0 var(--nb-space-2);box-sizing:border-box;border-bottom:var(--nb-border-w) solid var(--nb-line);cursor:pointer");
         r.append(mk("span", "width:3ch;flex:none;text-align:right;opacity:.7;font-variant-numeric:tabular-nums", String(i + 1)), mk("span", "flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap", c.name || c.id), mk("span", "width:8ch;flex:none;text-align:right;font-variant-numeric:tabular-nums;opacity:.7", hms(c.clip_duration_ms)));

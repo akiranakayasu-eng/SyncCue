@@ -8,8 +8,7 @@ const msg = (addr) => { const a = pad4(new TextEncoder().encode(addr)), t = pad4
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.addInitScript(() => { window.__sent = []; window.__h = {}; window.nodebaseIO = { send: (id, pl) => window.__sent.push([id, pl.address, pl.port, pl.data.length]), on: (id, cb) => { window.__h[id] = cb; return () => {}; } }; });
   await p.goto('http://localhost:8765/index.html'); await p.waitForTimeout(2500);
-  await p.mouse.click(65, 73); await p.waitForTimeout(300);
-  await p.locator('select[aria-label="Which panel?"]').first().selectOption({ label: 'Cue List' }, { force: true }); await p.waitForTimeout(1500);
+    await p.locator('.uw-area', { hasText: 'Library' }).locator('select[aria-label="Which panel?"]').first().selectOption({ label: 'Cue List' }, { force: true }); await p.waitForTimeout(1500);
   const has = await p.evaluate(() => typeof window.__h['synccue.osc-in']); console.log('subscribed:', has);
   await p.evaluate((bytes) => window.__h['synccue.osc-in']({ data: new Uint8Array(bytes), address: '10.0.0.9', port: 7000 }), msg('/mitti/play'));
   await p.waitForTimeout(300);
