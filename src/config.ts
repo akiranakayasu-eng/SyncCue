@@ -4,6 +4,9 @@
 import { createElement, Fragment } from "react";
 import { createHistory, type Graph, type Plugin } from "../vendor/nodebase/packages/core/src";
 import { stdPlugin } from "../vendor/nodebase/packages/std/src";
+import { createCueEngine, type Playlist } from "./cue-engine";
+import { makeCueListPanel } from "./cue-list-panel";
+import wasmUrl from "../crates/cue-wasm/target/wasm32-unknown-unknown/release/cue_wasm.wasm?url";
 import { makeLayout, standardFourPanel, loadUiCore, ResetLayoutButton, VersionLabel, createOneUndo } from "../vendor/nodebase/packages/app-kit/src";
 
 /** SyncCue の保存欄 / SyncCue's own entry in the saved file (app.synccue, versioned by the app). */
@@ -11,7 +14,16 @@ export const APP_ID = "synccue";
 
 // 段 1 で cue-core・osc-core（wasm）を使うプラグインをここに足す。今は土台の標準部品だけ。
 // Stage 1 adds the plugin that uses cue-core and osc-core (wasm). For now only the base's standard parts.
-export const plugins: Plugin[] = [stdPlugin];
+/** 仮の見本。保存と読み込みは次の段。 / A sample playlist; saving and loading come in the next step. */
+const samplePlaylist: Playlist = { version: 1, fps: 25, loop_playlist: false, cues: [
+  { id: "c1", name: "Opening", clip: "opening.mov", clip_duration_ms: 12000 },
+  { id: "c2", name: "Scene A", clip: "scene-a.mov", clip_duration_ms: 20000 },
+  { id: "c3", name: "Finale", clip: "finale.mov", clip_duration_ms: 15000 } ] };
+const cuePlugin: Plugin = {
+  id: "app.synccue.cues", version: "0.1.0", name: "SyncCue cues", description: "Cue List panel on cue-core (wasm).",
+  register(host) { host.registerPanel(makeCueListPanel(() => createCueEngine(fetch(wasmUrl), samplePlaylist), samplePlaylist)); },
+};
+export const plugins: Plugin[] = [stdPlugin, cuePlugin];
 export const jobIds: string[] = [];
 export const spawnWorker = (): Worker => new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
 
