@@ -1,5 +1,6 @@
 // Cue List パネル（SyncCue 段 1）: 一覧と再生の操作。位置が動かない規則: 数値は等幅数字・固定幅、ボタンは幅固定、行は高さ固定。
 // Cue List panel (SyncCue stage 1): the list and transport. No-layout-shift rule: fixed-width tabular numbers, fixed button widths, fixed row height.
+import { cqFor, snapOf } from "./cq-mapper";
 import type { PanelDef } from "../vendor/nodebase/packages/core/src";
 import type { CueEngine, Playlist } from "./cue-engine";
 
@@ -32,6 +33,9 @@ export function makeCueListPanel(makeEngine: (pl: Playlist) => Promise<CueEngine
       bar.append(btn("再生 / Play", "Play"), btn("一時停止 / Pause", "Pause"), btn("前 / Prev", "Previous"), btn("次 / Next", "Next"), btn("停止 / Stop", "Stop"), btn("パニック / Panic", "Panic"));
       const fbtn = (label: string, id: string, f: () => void) => { const b = mk("button", "width:12ch;height:var(--nb-ctl-h);flex:none", label); b.setAttribute("data-testid", id); b.addEventListener("click", f); return b; };
       bar.append(fbtn("開く / Open", "playlist-open", () => handles.open?.()), fbtn("保存 / Save", "playlist-save", () => handles.save?.()));
+      let sending = false; const sendBtn = fbtn("送る / Send", "cue-send", () => { sending = !sending; sendBtn.style.fontWeight = sending ? "700" : ""; sendBtn.setAttribute("aria-pressed", String(sending)); prevSnap = engine ? snapOf(engine.status()) : undefined; io?.send(sending ? "synccue.master-start" : "synccue.master-stop", sending ? { to: [] } : {}); }); sendBtn.title = "SyncPlayer のノードへキュー命令を送る / Send cue commands to SyncPlayer nodes"; sendBtn.setAttribute("aria-pressed", "false");
+      bar.append(sendBtn);
+      let prevSnap: ReturnType<typeof snapOf> | undefined;
       let noticeUntil = 0; let noticeText = "";
       const notice = (t: string) => { noticeText = t; noticeUntil = clock() + 5000; now.textContent = t; };
       const list = mk("div", "flex:1 0 auto");
@@ -48,6 +52,7 @@ export function makeCueListPanel(makeEngine: (pl: Playlist) => Promise<CueEngine
       const run = (cmd: string | Record<string, unknown>) => { if (engine) engine.command(cmd, clock()); refresh(); };
       const refresh = () => {
         if (!engine) return; const st = engine.status();
+        if (sending) { const snap = snapOf(st); for (const cq of cqFor(prevSnap, snap, playlist)) io?.send("synccue.cq-send", { cmd: cq, inS: cq.c === "start" ? 0.5 : 0 }); prevSnap = snap; }
         state.textContent = st.state; now.textContent = clock() < noticeUntil ? noticeText : (st.current_name ?? "—"); left.textContent = hms(st.time_left_ms);
         rows.forEach((r, i) => { r.style.background = playlist.cues[i].name === st.current_name || playlist.cues[i].id === st.current_cue_id ? "var(--nb-accent)" : ""; r.style.color = r.style.background ? "var(--nb-on-accent)" : ""; });
       };
